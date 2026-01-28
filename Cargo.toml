@@ -5,7 +5,11 @@ edition = "2024"
 
 [dependencies]
 actix-web = "4.12.1"
-diesel = "2.3.6"
-dotenv = "0.15.0"
+argon2 = "0.5.3"
+chrono = {version = "0.4.43",features = ["serde"]}
+diesel = {version = "2.3.6",features = ["postgres", "uuid", "chrono"]}
+dotenvy = "0.15.7"
 env_logger = "0.11.8"
-openssl = "0.10.75"
+jsonwebtoken = "10.3.0"
+serde = "1.0.228"
+uuid = {version = "1.20.0", features = ["v4", "serde"]}
