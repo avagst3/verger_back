@@ -5,6 +5,7 @@ diesel::table! {
         id -> Uuid,
         treeid -> Uuid,
         data -> Varchar,
+        user_id -> Uuid,
     }
 }
 
@@ -18,6 +19,7 @@ diesel::table! {
         #[sql_name = "type"]
         type_ -> Varchar,
         illustrationpath -> Nullable<Varchar>,
+        user_id -> Uuid,
     }
 }
 
@@ -51,6 +53,7 @@ diesel::table! {
         row -> Varchar,
         column -> Varchar,
         dateplant -> Int4,
+        user_id -> Uuid,
     }
 }
 
@@ -64,9 +67,12 @@ diesel::table! {
 }
 
 diesel::joinable!(comments -> trees (treeid));
+diesel::joinable!(comments -> users (user_id));
+diesel::joinable!(fruits -> users (user_id));
 diesel::joinable!(identities -> users (user_id));
 diesel::joinable!(orchards -> users (user_id));
 diesel::joinable!(trees -> fruits (fruitid));
 diesel::joinable!(trees -> orchards (orchardid));
+diesel::joinable!(trees -> users (user_id));
 
 diesel::allow_tables_to_appear_in_same_query!(comments, fruits, identities, orchards, trees, users,);
