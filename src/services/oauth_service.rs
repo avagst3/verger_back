@@ -3,7 +3,7 @@ use std::env;
 use google_oauth::{AsyncClient, GooglePayload,Error};
 use dotenvy::dotenv;
 
-pub async fn verify_google_access_token(client_token:&str) -> Result<GooglePayload,Error> {
+pub async fn verify_google_access_token(client_token:String) -> Result<GooglePayload,Error> {
     dotenv().ok();
     let client_id = env::var("CLIENT_ID").expect("CLIEN_ID must be set");
     let client = AsyncClient::new(client_id);
