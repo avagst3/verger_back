@@ -15,6 +15,7 @@ Be sure to have the following .env file :
 
 ``` .env
 DATABASE_URL=postgres:postgres://username:password@localhost/bdname
+CLIENT_ID="your-google-oauth-id"
 ```
 
 
