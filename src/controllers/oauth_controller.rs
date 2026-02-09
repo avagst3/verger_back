@@ -1,6 +1,6 @@
-use actix_web::{HttpResponse, post, web};
+use actix_web::{HttpResponse, Responder, ResponseError, post, web};
 use futures::StreamExt;
-use crate::{models::dtos::oauth_verify_dto::OAuthVerifyDto, services::oauth_service::verify_google_access_token};
+use crate::{exceptions::errors::oauth_errors::OAuthError, models::dtos::{oauth_verify_dto::OAuthVerifyDto, oauth_verify_response_dto::OAuthVerifyResponseDto}, services::oauth_service::verify_google_access_token};
 
 pub fn oauth_controller_route(cfg: &mut web::ServiceConfig)  {
     let _ = cfg.service(
@@ -8,9 +8,18 @@ pub fn oauth_controller_route(cfg: &mut web::ServiceConfig)  {
                     .service(verify_auth)
     );   
 }
-
-#[post("/")]
-pub async  fn verify_auth(mut payload: web::Payload) -> HttpResponse {
+#[utoipa::path(
+    post,
+    path= "/auth/verify",
+    request_body = OAuthVerifyDto,
+    responses(
+        (status=200, description="Token verified by google service", body= OAuthVerifyResponseDto),
+        (status=400, description="Invalid payload"),
+        (status=401, description="Token unverified by google service")
+    )
+)]
+#[post("/verify")]
+pub async  fn verify_auth(mut payload: web::Payload) -> impl Responder{
     let mut body = web::BytesMut::new();
     while let Some(chunk) = payload.next().await  {
         let chunk = chunk.unwrap();
@@ -22,11 +31,13 @@ pub async  fn verify_auth(mut payload: web::Payload) -> HttpResponse {
         Ok(dto) => {
             let checked_access = verify_google_access_token(dto.client_token).await;
             match checked_access {
-                Ok(_) => todo!(),
-                Err(_) => todo!(),
+                Ok(payload) => {
+                    let body = OAuthVerifyResponseDto{email:payload.email,name:payload.name,sub:payload.sub};
+                    HttpResponse::Ok().json(body)
+                },
+                Err(_) => OAuthError::BadTokenError.error_response(),
             }
         },
-        Err(e) => {},
+        Err(_) => OAuthError::InvalidPayload.error_response(),
     }
-    HttpResponse::Ok().finish()
 }

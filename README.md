@@ -21,6 +21,4 @@ CLIENT_ID="your-google-oauth-id"
 
 Then run the project :
 
-```
-cargo run
-```
+Please run the dockerfile. Some diesel setup required PostGres to be install on your machine. Run the dockerfile is easier to test.
