@@ -1,17 +1,32 @@
+use crate::{
+    exceptions::errors::{
+        login_error::LoginError, oauth_errors::OAuthError, register_error::RegisterError,
+    },
+    models::dtos::{
+        auth_login_dto::AuthLoginDto, auth_register_dto::AuthRegisterDto,
+        oauth_verify_dto::OAuthVerifyDto, oauth_verify_response_dto::OAuthVerifyResponseDto,
+    },
+    services::oauth_service::verify_google_access_token,
+    utils::payload_to_bytes::payload_to_bytes,
+};
 use actix_web::{HttpResponse, Responder, ResponseError, post, web};
 use futures::StreamExt;
-use crate::{exceptions::errors::oauth_errors::OAuthError, models::dtos::{oauth_verify_dto::OAuthVerifyDto, oauth_verify_response_dto::OAuthVerifyResponseDto}, services::oauth_service::verify_google_access_token};
 
-pub fn oauth_controller_route(cfg: &mut web::ServiceConfig)  {
+pub fn oauth_controller_route(cfg: &mut web::ServiceConfig) {
     let _ = cfg.service(
         web::scope("/auth")
-                    .service(verify_auth)
-    );   
+            .service(verify_auth)
+            .service(register)
+            .service(log),
+    );
 }
 #[utoipa::path(
     post,
-    path= "/auth/verify",
+    path= "/verify",
+    context_path="/auth",
+    description="Method to log and register an user with his google oauth token. The token generation must be handled by the front end",
     request_body = OAuthVerifyDto,
+    tag="Authentication",
     responses(
         (status=200, description="Token verified by google service", body= OAuthVerifyResponseDto),
         (status=400, description="Invalid payload"),
@@ -19,12 +34,8 @@ pub fn oauth_controller_route(cfg: &mut web::ServiceConfig)  {
     )
 )]
 #[post("/verify")]
-pub async  fn verify_auth(mut payload: web::Payload) -> impl Responder{
-    let mut body = web::BytesMut::new();
-    while let Some(chunk) = payload.next().await  {
-        let chunk = chunk.unwrap();
-        body.extend_from_slice(&chunk);
-    }
+pub async fn verify_auth(payload: web::Payload) -> impl Responder {
+    let body = payload_to_bytes(payload).await;
 
     let body_data = serde_json::from_slice::<OAuthVerifyDto>(&body);
     match body_data {
@@ -32,12 +43,56 @@ pub async  fn verify_auth(mut payload: web::Payload) -> impl Responder{
             let checked_access = verify_google_access_token(dto.client_token).await;
             match checked_access {
                 Ok(payload) => {
-                    let body = OAuthVerifyResponseDto{email:payload.email,name:payload.name,sub:payload.sub};
-                    HttpResponse::Ok().json(body)
-                },
+                    let response_body = OAuthVerifyResponseDto {
+                        email: payload.email,
+                        name: payload.name,
+                        sub: payload.sub,
+                    };
+                    HttpResponse::Ok().json(response_body)
+                }
                 Err(_) => OAuthError::BadTokenError.error_response(),
             }
-        },
+        }
         Err(_) => OAuthError::InvalidPayload.error_response(),
+    }
+}
+
+#[utoipa::path(
+    post,
+    path= "/register",
+    context_path="/auth",
+    description="Register a user using standard method (raw email, username and password)",
+    tag="Authentication",
+    request_body=AuthRegisterDto,
+    responses(
+    )
+)]
+#[post("/register")]
+pub async fn register(payload: web::Payload) -> impl Responder {
+    let body = payload_to_bytes(payload).await;
+    let body_data = serde_json::from_slice::<AuthRegisterDto>(&body);
+    match body_data {
+        Ok(dto) => HttpResponse::Ok().json(""),
+        Err(_) => RegisterError::InvalidPayload.error_response(),
+    }
+}
+
+#[utoipa::path(
+    post,
+    path= "/log",
+    context_path="/auth",
+    description="Log user using email and password",
+    tag="Authentication",
+    request_body=AuthLoginDto,
+    responses(
+    )
+)]
+#[post("/log")]
+pub async fn log(payload: web::Payload) -> impl Responder {
+    let body = payload_to_bytes(payload).await;
+    let body_data = serde_json::from_slice::<AuthRegisterDto>(&body);
+    match body_data {
+        Ok(dto) => HttpResponse::Ok().json(""),
+        Err(_) => LoginError::InvalidPayload.error_response(),
     }
 }
