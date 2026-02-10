@@ -6,6 +6,7 @@ use std::{
 use dotenvy::dotenv;
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone)]
 pub struct JwtService {
     secret: String,
 }
