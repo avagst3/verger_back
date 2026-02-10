@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use actix_web::{App, HttpServer, web};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
