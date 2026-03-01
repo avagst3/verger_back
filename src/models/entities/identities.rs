@@ -2,7 +2,7 @@ use diesel::prelude::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Queryable, Selectable,Serialize,Deserialize,Identifiable,Insertable)]
+#[derive(Queryable, Selectable, Serialize, Deserialize, Identifiable, Insertable)]
 #[diesel(belongs_to(User))]
 #[diesel(table_name = crate::schema::identities)]
 pub struct Identity {

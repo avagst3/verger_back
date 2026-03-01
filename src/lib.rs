@@ -1,8 +1,9 @@
-pub mod schema;
-pub mod utils;
-pub mod services;
-pub mod repositories;
-pub mod models;
+pub mod app_data;
 pub mod controllers;
-pub mod exceptions;
 pub mod doc;
+pub mod exceptions;
+pub mod models;
+pub mod repositories;
+pub mod schema;
+pub mod services;
+pub mod utils;
