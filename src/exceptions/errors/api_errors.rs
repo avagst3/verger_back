@@ -16,6 +16,9 @@ pub enum ApiError {
 
     #[error("Internal server error")]
     Internal,
+
+    #[error("User not found")]
+    NotFound,
 }
 
 impl ResponseError for ApiError {
@@ -25,6 +28,7 @@ impl ResponseError for ApiError {
             ApiError::BadRequest(_) => StatusCode::BAD_REQUEST, // 400
             ApiError::Unauthorized => StatusCode::UNAUTHORIZED, // 401
             ApiError::Internal => StatusCode::INTERNAL_SERVER_ERROR, // 500
+            ApiError::NotFound => StatusCode::NOT_FOUND,
         }
     }
 
@@ -33,11 +37,13 @@ impl ResponseError for ApiError {
     }
 }
 
+// Use to automatically map Service error to the correct http code
 impl From<UserServiceError> for ApiError {
     fn from(err: UserServiceError) -> Self {
         match err {
             UserServiceError::UserAlreadyExists => ApiError::Conflict,
             UserServiceError::InternalError => ApiError::Internal,
+            UserServiceError::UserNotFound => ApiError::NotFound,
         }
     }
 }

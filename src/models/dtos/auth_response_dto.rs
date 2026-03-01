@@ -10,3 +10,9 @@ pub struct AuthResponseDto {
     #[schema(example = "O1SRCUgh3eoeuZr8qGRtFb0eZkQa")]
     pub token: String,
 }
+
+impl AuthResponseDto {
+    pub fn set_token(&mut self, token: String) {
+        self.token = token;
+    }
+}

@@ -1,8 +1,6 @@
 use crate::{
     app_data::AppData,
-    exceptions::errors::{
-        api_errors::ApiError, oauth_errors::OAuthError, register_error::RegisterError,
-    },
+    exceptions::errors::api_errors::ApiError,
     models::{
         converters::user_insertion_converters::UserInsertionConverter,
         dtos::{
@@ -11,10 +9,9 @@ use crate::{
         },
     },
     services::oauth_service::verify_google_access_token,
-    utils::payload_to_bytes::payload_to_bytes,
+    utils::hash_password::hash_password,
 };
-use actix_web::{HttpResponse, Responder, ResponseError, post, web};
-use futures::{StreamExt, lock::Mutex};
+use actix_web::{HttpResponse, post, web};
 
 pub fn oauth_controller_route(cfg: &mut web::ServiceConfig) {
     let _ = cfg.service(
@@ -35,22 +32,26 @@ pub fn oauth_controller_route(cfg: &mut web::ServiceConfig) {
         (status=200, description="Token verified by google service", body= AuthResponseDto),
         (status=400, description="Invalid payload"),
         (status=401, description="Token unverified by google service"),
-        (status=409, description="User already registered")
+        (status=409, description="User already registered"),
+        (status=500, description="User already registered")
     )
 )]
 #[post("/google")]
 pub async fn verify_auth(
-    payload: web::Payload,
+    payload: web::Json<OAuthVerifyDto>,
     services: web::Data<AppData>,
 ) -> Result<HttpResponse, ApiError> {
-    let body = payload_to_bytes(payload).await;
-    let body_data = serde_json::from_slice::<OAuthVerifyDto>(&body)
-        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
-
+    // get payload as json
+    let body_data = payload.into_inner();
     let checked_access = verify_google_access_token(body_data.client_token)
         .await
         .map_err(|_| ApiError::Unauthorized)?;
-    let insertion = services.user_service.identify_google_user(checked_access)?;
+    let mut insertion = services.user_service.identify_google_user(checked_access)?;
+    let user_token = services
+        .jwt_service
+        .generate()
+        .map_err(|_| ApiError::Internal)?;
+    insertion.set_token(user_token);
     Ok(HttpResponse::Ok().json(insertion))
 }
 
@@ -64,17 +65,31 @@ pub async fn verify_auth(
     responses(
         (status=200, description="User registered without error", body= AuthResponseDto),
         (status=400, description="Invalid payload"),
-        (status=401, description="Credentials already exist in database")
+        (status=409, description="Credentials already exist in database")
     )
 )]
 #[post("/register")]
-pub async fn register(payload: web::Payload, services: web::Data<AppData>) -> impl Responder {
-    let body = payload_to_bytes(payload).await;
-    let body_data = serde_json::from_slice::<AuthRegisterDto>(&body);
-    match body_data {
-        Ok(dto) => HttpResponse::Ok().json(""),
-        Err(_) => RegisterError::InvalidPayload.error_response(),
-    }
+pub async fn register(
+    payload: web::Json<AuthRegisterDto>,
+    services: web::Data<AppData>,
+) -> Result<HttpResponse, ApiError> {
+    let body_data = payload.into_inner();
+    let hash = hash_password(body_data.password.as_str()).map_err(|_| ApiError::Internal)?;
+    let query_content = UserInsertionConverter {
+        email: body_data.email.clone(),
+        name: body_data.name,
+        provider: "default".to_string(),
+        provider_id: body_data.email,
+        password_hash: Some(hash),
+    };
+
+    let mut query = services.user_service.register_user(query_content)?;
+    let user_token = services
+        .jwt_service
+        .generate()
+        .map_err(|_| ApiError::Internal)?;
+    query.set_token(user_token);
+    Ok(HttpResponse::Ok().json(query))
 }
 
 #[utoipa::path(
@@ -91,11 +106,26 @@ pub async fn register(payload: web::Payload, services: web::Data<AppData>) -> im
     )
 )]
 #[post("/log")]
-pub async fn log(payload: web::Payload, services: web::Data<AppData>) -> impl Responder {
-    let body = payload_to_bytes(payload).await;
-    let body_data = serde_json::from_slice::<AuthRegisterDto>(&body);
-    match body_data {
-        Ok(dto) => HttpResponse::Ok().json(""),
-        Err(_) => HttpResponse::BadRequest().json(""),
+pub async fn log(
+    payload: web::Json<AuthLoginDto>,
+    services: web::Data<AppData>,
+) -> Result<HttpResponse, ApiError> {
+    let body_data = payload.into_inner();
+    let query_data = services
+        .user_service
+        .check_user(body_data.email, body_data.password)?;
+    if query_data.0 {
+        let user_token = services
+            .jwt_service
+            .generate()
+            .map_err(|_| ApiError::Internal)?;
+        let response_body = AuthResponseDto {
+            name: query_data.1.display_name,
+            email: Some(query_data.1.email),
+            token: user_token,
+        };
+        Ok(HttpResponse::Ok().json(response_body))
+    } else {
+        Err(ApiError::Unauthorized)
     }
 }

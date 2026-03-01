@@ -71,8 +71,17 @@ impl UserRepository {
     }
     pub fn delete_user() {}
     pub fn update_user() {}
-    pub fn find_user_by_name(name: String) {}
-    pub fn find_user_by_email(email: String) {}
+    pub fn find_user_by_email(&self, email: String) -> Result<Option<(User, Identity)>, RepoError> {
+        let mut conn = self.pool.get().expect("Failed to get connection");
+        let result = users::table
+            .inner_join(identities::table)
+            .filter(identities::provider.eq("default"))
+            .filter(users::email.eq(email))
+            .select((users::all_columns, identities::all_columns))
+            .first::<(User, Identity)>(&mut conn)
+            .optional()?;
+        Ok(result)
+    }
     pub fn find_user_by_google_id(&self, provider_id: &str) -> Result<Option<User>, RepoError> {
         let mut conn = self.pool.get().expect("Failed to get connection");
 

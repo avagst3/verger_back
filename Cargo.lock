@@ -2861,6 +2861,7 @@ dependencies = [
  "google-oauth",
  "jsonwebtoken",
  "once_cell",
+ "password-hash",
  "serde",
  "serde_json",
  "thiserror",
