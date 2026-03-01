@@ -1,9 +1,11 @@
-use serde::{Serialize,Deserialize};
-use diesel::prelude::*;
-use  uuid::Uuid;
 use super::users::User;
+use diesel::prelude::*;
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
-#[derive(Debug, Serialize, Deserialize, Queryable, Selectable, Identifiable, Associations,Insertable)]
+#[derive(
+    Debug, Serialize, Deserialize, Queryable, Selectable, Identifiable, Associations, Insertable,
+)]
 #[diesel(belongs_to(User))]
 #[diesel(table_name = crate::schema::orchards)]
 pub struct Orchard {

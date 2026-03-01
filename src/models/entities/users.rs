@@ -1,10 +1,9 @@
 use chrono::NaiveDateTime;
 use diesel::prelude::*;
-use serde::{Serialize,Deserialize};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-
-#[derive(Debug, Serialize, Deserialize, Queryable, Selectable, Identifiable,Insertable)]
+#[derive(Debug, Serialize, Deserialize, Queryable, Selectable, Identifiable, Insertable)]
 #[diesel(table_name = crate::schema::users)]
 pub struct User {
     pub id: Uuid,
