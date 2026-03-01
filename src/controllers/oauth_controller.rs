@@ -1,11 +1,14 @@
 use crate::{
     app_data::AppData,
     exceptions::errors::{
-        login_error::LoginError, oauth_errors::OAuthError, register_error::RegisterError,
+        api_errors::ApiError, oauth_errors::OAuthError, register_error::RegisterError,
     },
-    models::dtos::{
-        auth_login_dto::AuthLoginDto, auth_register_dto::AuthRegisterDto,
-        auth_response_dto::AuthResponseDto, oauth_verify_dto::OAuthVerifyDto,
+    models::{
+        converters::user_insertion_converters::UserInsertionConverter,
+        dtos::{
+            auth_login_dto::AuthLoginDto, auth_register_dto::AuthRegisterDto,
+            auth_response_dto::AuthResponseDto, oauth_verify_dto::OAuthVerifyDto,
+        },
     },
     services::oauth_service::verify_google_access_token,
     utils::payload_to_bytes::payload_to_bytes,
@@ -23,7 +26,7 @@ pub fn oauth_controller_route(cfg: &mut web::ServiceConfig) {
 }
 #[utoipa::path(
     post,
-    path= "/verify",
+    path= "/google",
     context_path="/auth",
     description="Method to log and register an user with his google oauth token. The token generation must be handled by the front end",
     request_body = OAuthVerifyDto,
@@ -31,28 +34,24 @@ pub fn oauth_controller_route(cfg: &mut web::ServiceConfig) {
     responses(
         (status=200, description="Token verified by google service", body= AuthResponseDto),
         (status=400, description="Invalid payload"),
-        (status=401, description="Token unverified by google service")
+        (status=401, description="Token unverified by google service"),
+        (status=409, description="User already registered")
     )
 )]
-#[post("/verify")]
-pub async fn verify_auth(payload: web::Payload, services: web::Data<AppData>) -> impl Responder {
+#[post("/google")]
+pub async fn verify_auth(
+    payload: web::Payload,
+    services: web::Data<AppData>,
+) -> Result<HttpResponse, ApiError> {
     let body = payload_to_bytes(payload).await;
-    let body_data = serde_json::from_slice::<OAuthVerifyDto>(&body);
+    let body_data = serde_json::from_slice::<OAuthVerifyDto>(&body)
+        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
 
-    match body_data {
-        Ok(dto) => {
-            let checked_access = verify_google_access_token(dto.client_token).await;
-            match checked_access {
-                Ok(_payload) => {
-                    let token = services.jwt_service.generate().unwrap();
-                    let response_body = AuthResponseDto { token: token };
-                    HttpResponse::Ok().json(response_body)
-                }
-                Err(_) => OAuthError::BadTokenError.error_response(),
-            }
-        }
-        Err(_) => OAuthError::InvalidPayload.error_response(),
-    }
+    let checked_access = verify_google_access_token(body_data.client_token)
+        .await
+        .map_err(|_| ApiError::Unauthorized)?;
+    let insertion = services.user_service.identify_google_user(checked_access)?;
+    Ok(HttpResponse::Ok().json(insertion))
 }
 
 #[utoipa::path(
@@ -97,6 +96,6 @@ pub async fn log(payload: web::Payload, services: web::Data<AppData>) -> impl Re
     let body_data = serde_json::from_slice::<AuthRegisterDto>(&body);
     match body_data {
         Ok(dto) => HttpResponse::Ok().json(""),
-        Err(_) => LoginError::InvalidPayload.error_response(),
+        Err(_) => HttpResponse::BadRequest().json(""),
     }
 }

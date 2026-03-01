@@ -1,12 +1,12 @@
 use actix_web::{HttpResponse, ResponseError, http::StatusCode};
-use derive_more::{Display, Error};
+use thiserror::Error;
 
-#[derive(Debug, Display, Error)]
+#[derive(Debug, Error)]
 pub enum RegisterError {
-    #[display("Email already exist in table")]
+    #[error("Email already exist in table")]
     AlreadyExistError,
 
-    #[display("Invalid request payload")]
+    #[error("Invalid request payload")]
     InvalidPayload,
 }
 

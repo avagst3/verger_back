@@ -1,25 +1,24 @@
 use actix_web::{HttpResponse, ResponseError, http::StatusCode};
-use derive_more::{Display,Error};
+use thiserror::Error;
 
-#[derive(Debug,Display,Error)]
+#[derive(Debug, Error)]
 pub enum OAuthError {
-    #[display("Google token verification failed")]
-    BadTokenError,
-    
-    #[display("Invalid request payload")]
-    InvalidPayload,
+    #[error("Google token verification failed")]
+    BadTokenError(#[from] google_oauth::Error),
+
+    #[error("Invalid request payload")]
+    InvalidPayload(#[from] serde_json::Error),
 }
 
 impl ResponseError for OAuthError {
     fn error_response(&self) -> actix_web::HttpResponse<actix_web::body::BoxBody> {
-        HttpResponse::build(self.status_code())
-            .json(self.to_string())
+        HttpResponse::build(self.status_code()).json(self.to_string())
     }
 
     fn status_code(&self) -> actix_web::http::StatusCode {
         match *self {
-            OAuthError::BadTokenError => StatusCode::UNAUTHORIZED,
-            OAuthError::InvalidPayload => StatusCode::BAD_REQUEST,
+            OAuthError::BadTokenError(_) => StatusCode::UNAUTHORIZED,
+            OAuthError::InvalidPayload(_) => StatusCode::BAD_REQUEST,
         }
     }
 }

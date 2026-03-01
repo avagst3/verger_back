@@ -13,7 +13,6 @@ pub struct JwtService {
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Claims {
-    custom_claim: String,
     iss: String,
     sub: String,
     aud: String,
@@ -36,7 +35,6 @@ impl JwtService {
             .as_secs();
 
         let claim = Claims {
-            custom_claim: "".to_owned(),
             iss: "".to_owned(),
             sub: "Verger backend".to_owned(),
             exp: expiration_time,

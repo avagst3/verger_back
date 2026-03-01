@@ -1,18 +1,24 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use actix_web::{App, HttpServer, web};
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 use verger_back::{
-    app_data::AppData, controllers::oauth_controller::oauth_controller_route, doc::ApiDoc,
-    services::jwt_service::JwtService,
+    app_data::AppData,
+    controllers::oauth_controller::oauth_controller_route,
+    doc::ApiDoc,
+    repositories::user_repository::{self, UserRepository},
+    services::{jwt_service::JwtService, user_service::UserService},
 };
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     let openapi = ApiDoc::openapi();
+    let user_repository = Arc::new(UserRepository::new());
+    let cl = user_repository.clone();
     let app_data = web::Data::new(AppData {
         jwt_service: JwtService::new(),
+        user_service: UserService::new(user_repository.clone()),
     });
     HttpServer::new(move || {
         App::new()
