@@ -1,10 +1,10 @@
 use crate::{
-    repositories::user_repository::UserRepository,
-    services::{jwt_service::JwtService, user_service::UserService},
+    core::jwt_utils::JwtUtil, repositories::user_repository::UserRepository,
+    services::user_service::UserService,
 };
 
 #[derive(Debug, Clone)]
 pub struct AppData {
-    pub jwt_service: JwtService,
+    pub jwt_util: JwtUtil,
     pub user_service: UserService,
 }

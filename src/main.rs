@@ -6,9 +6,10 @@ use utoipa_swagger_ui::SwaggerUi;
 use verger_back::{
     app_data::AppData,
     controllers::oauth_controller::oauth_controller_route,
+    core::jwt_utils::JwtUtil,
     doc::ApiDoc,
     repositories::user_repository::{self, UserRepository},
-    services::{jwt_service::JwtService, user_service::UserService},
+    services::user_service::UserService,
 };
 
 #[actix_web::main]
@@ -17,7 +18,7 @@ async fn main() -> std::io::Result<()> {
     let user_repository = Arc::new(UserRepository::new());
     let cl = user_repository.clone();
     let app_data = web::Data::new(AppData {
-        jwt_service: JwtService::new(),
+        jwt_util: JwtUtil::new(),
         user_service: UserService::new(user_repository.clone()),
     });
     HttpServer::new(move || {

@@ -4,26 +4,19 @@ use std::{
 };
 
 use dotenvy::dotenv;
-use serde::{Deserialize, Serialize};
+
+use crate::models::dtos::jwt_dto::JwtDto;
 
 #[derive(Debug, Clone)]
-pub struct JwtService {
+pub struct JwtUtil {
     secret: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-struct Claims {
-    iss: String,
-    sub: String,
-    aud: String,
-    exp: u64,
-}
-
-impl JwtService {
+impl JwtUtil {
     pub fn new() -> Self {
         dotenv().ok();
         let jwt_secret = env::var("JWT_SECRET").expect("JWT_SECRET must be set");
-        JwtService { secret: jwt_secret }
+        JwtUtil { secret: jwt_secret }
     }
 
     pub fn generate(&self) -> Result<String, jsonwebtoken::errors::Error> {
@@ -34,7 +27,7 @@ impl JwtService {
             .unwrap()
             .as_secs();
 
-        let claim = Claims {
+        let claim = JwtDto {
             iss: "".to_owned(),
             sub: "Verger backend".to_owned(),
             exp: expiration_time,

@@ -1,5 +1,7 @@
 pub mod app_data;
+pub mod authentication;
 pub mod controllers;
+pub mod core;
 pub mod doc;
 pub mod exceptions;
 pub mod models;

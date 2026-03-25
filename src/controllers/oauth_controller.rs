@@ -48,7 +48,7 @@ pub async fn verify_auth(
         .map_err(|_| ApiError::Unauthorized)?;
     let mut insertion = services.user_service.identify_google_user(checked_access)?;
     let user_token = services
-        .jwt_service
+        .jwt_util
         .generate()
         .map_err(|_| ApiError::Internal)?;
     insertion.set_token(user_token);
@@ -85,7 +85,7 @@ pub async fn register(
 
     let mut query = services.user_service.register_user(query_content)?;
     let user_token = services
-        .jwt_service
+        .jwt_util
         .generate()
         .map_err(|_| ApiError::Internal)?;
     query.set_token(user_token);
@@ -116,7 +116,7 @@ pub async fn log(
         .check_user(body_data.email, body_data.password)?;
     if query_data.0 {
         let user_token = services
-            .jwt_service
+            .jwt_util
             .generate()
             .map_err(|_| ApiError::Internal)?;
         let response_body = AuthResponseDto {
